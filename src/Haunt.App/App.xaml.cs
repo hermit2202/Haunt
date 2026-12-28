@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using Haunt.App.Interop;
@@ -24,6 +25,7 @@ public partial class App : Application
     private ScenarioRunner _runner = null!;
     private TrayService _tray = null!;
     private SettingsWindow? _settingsWindow;
+    private bool _uiResourcesLoaded;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -53,9 +55,6 @@ public partial class App : Application
             args.Handled = true;
         };
 
-        // Акцент — светлый «туман»: главная кнопка и тумблеры становятся светло-серыми, а не синими.
-        ApplicationAccentColorManager.Apply(Color.FromRgb(0xD6, 0xD9, 0xDE), ApplicationTheme.Dark);
-
         _store = new ConfigStore();
         var firstRun = !File.Exists(_store.FilePath);
         _config = _store.Load();
@@ -82,14 +81,34 @@ public partial class App : Application
     private async void OnHotkeyPressed(object? sender, Guid scenarioId)
     {
         var scenario = _config.Scenarios.FirstOrDefault(item => item.Id == scenarioId);
-        if (scenario is null)
+        if (scenario is not null)
         {
-            return;
+            await RunScenarioAsync(scenario);
         }
+    }
+
+    /// <summary>
+    /// Выполняет сценарий в пуле потоков. Process.Start через оболочку Windows и перебор
+    /// процессов занимают от десятков до сотен миллисекунд на шаг — на UI-потоке это
+    /// замораживало бы окно настроек на всё время запуска.
+    /// </summary>
+    private async Task RunScenarioAsync(Scenario scenario)
+    {
+        // Снимок: окно настроек может менять список шагов, пока сценарий идёт в фоне.
+        var snapshot = new Scenario
+        {
+            Id = scenario.Id,
+            Name = scenario.Name,
+            Enabled = scenario.Enabled,
+            Mode = scenario.Mode,
+            StepByStepResetSeconds = scenario.StepByStepResetSeconds,
+            Hotkey = scenario.Hotkey,
+            Steps = scenario.Steps.ToList()
+        };
 
         try
         {
-            await _runner.RunAsync(scenario);
+            await Task.Run(() => _runner.RunAsync(snapshot));
         }
         catch (Exception ex)
         {
@@ -97,10 +116,33 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Подключает тему и стили при первом открытии окна, а не при запуске приложения.</summary>
+    private void EnsureUiResources()
+    {
+        if (_uiResourcesLoaded)
+        {
+            return;
+        }
+
+        _uiResourcesLoaded = true;
+
+        var merged = Resources.MergedDictionaries;
+        merged.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = ApplicationTheme.Dark });
+        merged.Add(new Wpf.Ui.Markup.ControlsDictionary());
+        merged.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/Themes/Dark.xaml", UriKind.Absolute)
+        });
+
+        // Акцент — светлый «туман»: главная кнопка становится светло-серой, а не синей.
+        ApplicationAccentColorManager.Apply(Color.FromRgb(0xD6, 0xD9, 0xDE), ApplicationTheme.Dark);
+    }
+
     private void OnRunProgress(object? sender, RunProgressEventArgs e)
     {
-        // Прогресс может прийти из пула потоков — в трей и в окно пишем только из UI-потока.
-        Dispatcher.Invoke(() =>
+        // Прогресс приходит из пула потоков. InvokeAsync не блокирует фоновый поток,
+        // пока UI-поток занят, а порядок сообщений одного приоритета сохраняется.
+        _ = Dispatcher.InvokeAsync(() =>
         {
             _settingsWindow?.AppendLog(e.Message);
             _tray.SetTooltip(e.Message);
@@ -150,6 +192,8 @@ public partial class App : Application
             return;
         }
 
+        EnsureUiResources();
+
         var viewModel = new SettingsViewModel(_config, _store);
 
         viewModel.Saved += (_, _) =>
@@ -161,7 +205,7 @@ public partial class App : Application
         viewModel.RunRequested += async (_, scenario) =>
         {
             _runner.ResetCursor(scenario.Id);
-            await _runner.RunAsync(scenario);
+            await RunScenarioAsync(scenario);
         };
 
         _settingsWindow = new SettingsWindow { DataContext = viewModel };

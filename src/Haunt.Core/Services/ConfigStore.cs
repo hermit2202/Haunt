@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using System.Text.Json.Serialization;
 using Haunt.Core.Models;
 
 namespace Haunt.Core.Services;
@@ -7,12 +6,6 @@ namespace Haunt.Core.Services;
 /// <summary>Чтение и запись config.json в %APPDATA%\Haunt.</summary>
 public sealed class ConfigStore
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
-
     public ConfigStore(string? filePath = null)
         : this(filePath ?? DefaultFilePath(), filePath is null ? FindLegacyFilePath() : null)
     {
@@ -90,7 +83,7 @@ public sealed class ConfigStore
         try
         {
             var json = File.ReadAllText(FilePath);
-            var config = JsonSerializer.Deserialize<AppConfig>(json, Options);
+            var config = JsonSerializer.Deserialize(json, ConfigJsonContext.Default.AppConfig);
             return config ?? AppConfig.CreateDefault();
         }
         catch (Exception)
@@ -112,7 +105,7 @@ public sealed class ConfigStore
 
         // Пишем через временный файл, чтобы не потерять конфиг, если запись оборвётся.
         var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(config, Options));
+        File.WriteAllText(temp, JsonSerializer.Serialize(config, ConfigJsonContext.Default.AppConfig));
         File.Move(temp, FilePath, overwrite: true);
     }
 

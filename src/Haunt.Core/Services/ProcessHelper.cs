@@ -9,9 +9,72 @@ public interface IProcessProbe
     bool IsRunning(string processName);
 }
 
+/// <summary>
+/// Проверяет по снимку списка процессов, который живёт секунду. GetProcessesByName
+/// каждый раз перебирает и создаёт объекты для всех процессов системы — при восьми
+/// шагах это восемь полных переборов подряд вместо одного.
+/// </summary>
 public sealed class ProcessProbe : IProcessProbe
 {
-    public bool IsRunning(string processName) => ProcessHelper.IsRunning(processName);
+    private const long SnapshotLifetimeMs = 1000;
+
+    private readonly object _sync = new();
+    private HashSet<string>? _snapshot;
+    private long _snapshotTakenAt;
+
+    public bool IsRunning(string processName)
+    {
+        var name = ProcessHelper.Normalize(processName);
+        if (name.Length == 0)
+        {
+            return false;
+        }
+
+        lock (_sync)
+        {
+            var now = Environment.TickCount64;
+            if (_snapshot is null || now - _snapshotTakenAt > SnapshotLifetimeMs)
+            {
+                _snapshot = TakeSnapshot();
+                _snapshotTakenAt = now;
+            }
+
+            return _snapshot.Contains(name);
+        }
+    }
+
+    private static HashSet<string> TakeSnapshot()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        Process[] processes;
+        try
+        {
+            processes = Process.GetProcesses();
+        }
+        catch (Exception)
+        {
+            return names;
+        }
+
+        foreach (var process in processes)
+        {
+            try
+            {
+                names.Add(process.ProcessName);
+            }
+            catch (Exception)
+            {
+                // Процесс мог завершиться между перечислением и чтением имени.
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        return names;
+    }
 }
 
 public static class ProcessHelper
@@ -65,7 +128,7 @@ public static class ProcessHelper
         }
     }
 
-    private static string Normalize(string processName)
+    internal static string Normalize(string processName)
     {
         var name = (processName ?? string.Empty).Trim();
         if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))

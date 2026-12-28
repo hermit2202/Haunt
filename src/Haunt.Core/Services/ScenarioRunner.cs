@@ -12,6 +12,7 @@ public sealed class ScenarioRunner
     private readonly Dictionary<Guid, int> _cursor = new();
     private readonly Dictionary<Guid, DateTime> _lastPress = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly object _cursorSync = new();
 
     public ScenarioRunner(
         IStepLauncher? launcher = null,
@@ -28,8 +29,11 @@ public sealed class ScenarioRunner
     /// <summary>Сбросить счётчик шагов для режима «по одному за нажатие».</summary>
     public void ResetCursor(Guid scenarioId)
     {
-        _cursor.Remove(scenarioId);
-        _lastPress.Remove(scenarioId);
+        lock (_cursorSync)
+        {
+            _cursor.Remove(scenarioId);
+            _lastPress.Remove(scenarioId);
+        }
     }
 
     public async Task RunAsync(Scenario scenario, CancellationToken cancellationToken = default)
@@ -127,20 +131,26 @@ public sealed class ScenarioRunner
             return;
         }
 
-        var now = DateTime.UtcNow;
-        if (scenario.StepByStepResetSeconds > 0
-            && _lastPress.TryGetValue(scenario.Id, out var last)
-            && (now - last).TotalSeconds > scenario.StepByStepResetSeconds)
+        int index;
+        lock (_cursorSync)
         {
-            _cursor[scenario.Id] = 0;
-        }
+            var now = DateTime.UtcNow;
+            if (scenario.StepByStepResetSeconds > 0
+                && _lastPress.TryGetValue(scenario.Id, out var last)
+                && (now - last).TotalSeconds > scenario.StepByStepResetSeconds)
+            {
+                _cursor[scenario.Id] = 0;
+            }
 
-        _lastPress[scenario.Id] = now;
+            _lastPress[scenario.Id] = now;
 
-        var index = _cursor.GetValueOrDefault(scenario.Id);
-        if (index < 0 || index >= steps.Count)
-        {
-            index = 0;
+            index = _cursor.GetValueOrDefault(scenario.Id);
+            if (index < 0 || index >= steps.Count)
+            {
+                index = 0;
+            }
+
+            _cursor[scenario.Id] = (index + 1) % steps.Count;
         }
 
         var step = steps[index];
@@ -156,8 +166,6 @@ public sealed class ScenarioRunner
         {
             Report(scenario, step.Name, position, steps.Count, RunStatus.Failed, $"{step.Name}: ошибка — {ex.Message}");
         }
-
-        _cursor[scenario.Id] = (index + 1) % steps.Count;
     }
 
     private bool IsAlreadyRunning(LaunchStep step)

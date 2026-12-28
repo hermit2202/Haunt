@@ -10,6 +10,9 @@ namespace Haunt.App.Views;
 
 public partial class SettingsWindow : Window
 {
+    /// <summary>Сколько последних строк журнала держать в окне.</summary>
+    private const int MaxLogLines = 300;
+
     public SettingsWindow()
     {
         InitializeComponent();
@@ -53,6 +56,18 @@ public partial class SettingsWindow : Window
         }
 
         LogBox.AppendText($"{DateTime.Now:HH:mm:ss}  {message}{Environment.NewLine}");
+
+        // Пока окно открыто, журнал иначе рос бы бесконечно. LineCount равен -1, если поле ещё не размечено.
+        var lines = LogBox.LineCount;
+        if (lines > MaxLogLines)
+        {
+            var cut = LogBox.GetCharacterIndexFromLineIndex(lines - MaxLogLines);
+            if (cut > 0)
+            {
+                LogBox.Text = LogBox.Text[cut..];
+            }
+        }
+
         LogBox.ScrollToEnd();
     }
 

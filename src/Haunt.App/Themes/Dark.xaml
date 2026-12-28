@@ -6,32 +6,35 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="clr-namespace:Haunt.App.Controls"
-                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    mc:Ignorable="po">
 
     <!-- ============ Палитра ============ -->
     <!-- Вуаль поверх размытия. Её прозрачность — ползунок «Густота тумана» в настройках -->
-    <SolidColorBrush x:Key="FogVeilBrush" Color="#0C0D0F" />
-    <SolidColorBrush x:Key="SidebarBrush" Color="#40000000" />
-    <SolidColorBrush x:Key="CardBrush" Color="#0AFFFFFF" />
-    <SolidColorBrush x:Key="CardLineBrush" Color="#10FFFFFF" />
-    <SolidColorBrush x:Key="HoverBrush" Color="#0FFFFFFF" />
-    <SolidColorBrush x:Key="SelectedBrush" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="LineBrush" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="TextBrush" Color="#EDEEF0" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#A7ABB2" />
-    <SolidColorBrush x:Key="TextFaintBrush" Color="#6E737B" />
-    <SolidColorBrush x:Key="FogBrush" Color="#E3E5E8" />
-    <SolidColorBrush x:Key="OnFogBrush" Color="#1E2023" />
-    <SolidColorBrush x:Key="ActiveDotBrush" Color="#D8DBDF" />
-    <SolidColorBrush x:Key="InactiveDotBrush" Color="#545961" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#FF7A85" />
-    <SolidColorBrush x:Key="BadgeBrush" Color="#12FFFFFF" />
-    <SolidColorBrush x:Key="BadgeStrongBrush" Color="#22FFFFFF" />
-    <SolidColorBrush x:Key="KeycapBrush" Color="#1FFFFFFF" />
-    <SolidColorBrush x:Key="KeycapLineBrush" Color="#33FFFFFF" />
-    <SolidColorBrush x:Key="LogBrush" Color="#40000000" />
-    <SolidColorBrush x:Key="LogTextBrush" Color="#B9BDC4" />
-    <SolidColorBrush x:Key="WindowOutlineBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="FogVeilBrush" Color="#0C0D0F" po:Freeze="True" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#40000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardBrush" Color="#0AFFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardLineBrush" Color="#10FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#0FFFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="SelectedBrush" Color="#14FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="LineBrush" Color="#14FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextBrush" Color="#EDEEF0" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#A7ABB2" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextFaintBrush" Color="#6E737B" po:Freeze="True" />
+    <SolidColorBrush x:Key="FogBrush" Color="#E3E5E8" po:Freeze="True" />
+    <SolidColorBrush x:Key="OnFogBrush" Color="#1E2023" po:Freeze="True" />
+    <SolidColorBrush x:Key="ActiveDotBrush" Color="#D8DBDF" po:Freeze="True" />
+    <SolidColorBrush x:Key="InactiveDotBrush" Color="#545961" po:Freeze="True" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF7A85" po:Freeze="True" />
+    <SolidColorBrush x:Key="BadgeBrush" Color="#12FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="BadgeStrongBrush" Color="#22FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="KeycapBrush" Color="#1FFFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="KeycapLineBrush" Color="#33FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="LogBrush" Color="#40000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="LogTextBrush" Color="#B9BDC4" po:Freeze="True" />
+    <SolidColorBrush x:Key="WindowOutlineBrush" Color="#26FFFFFF" po:Freeze="True" />
 
     <!-- Manrope и JetBrains Mono лежат в Assets/Fonts и вшиты в exe -->
     <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Manrope</FontFamily>
